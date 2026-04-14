@@ -1,82 +1,114 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+
+<!-- Karakter seti -->
 <meta charset="UTF-8">
+
+<!-- Sayfa başlığı -->
 <title>XSS → Session Hijacking</title>
 
+<!-- Bootstrap CSS -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
+<!-- Basit stil ayarları -->
 <style>
 body { background:#0f172a; color:white; }
 .card { border-radius:12px; }
-#userCard { display:none; } /* girişten önce gizli */
+#userCard { display:none; }
 </style>
+
 </head>
 
 <body class="p-4">
 
 <div class="container">
 
+<!-- Başlık -->
 <h2 class="text-center mb-4">🔐 XSS → Session Hijacking</h2>
 
-<!-- LOGIN -->
+<!-- LOGIN PANEL -->
 <div id="loginCard" class="card bg-dark p-3 mb-3">
+
+<!-- Başlık -->
 <h5>👤 Giriş Yap</h5>
 
+<!-- Kullanıcı adı input -->
 <input id="username" class="form-control mb-2" placeholder="Kullanıcı adı">
 
-<button onclick="login()" class="btn btn-primary w-100">
-Giriş
-</button>
+<!-- Giriş butonu -->
+<button onclick="login()" class="btn btn-primary w-100">Giriş</button>
 
+<!-- Giriş durumu -->
 <p id="loginStatus" class="mt-2 text-success"></p>
+
 </div>
 
 <!-- USER PANEL -->
 <div id="userCard" class="card bg-success p-3 mb-3">
+
+<!-- Başlık -->
 <h5>👤 Aktif Oturum</h5>
 
+<!-- Kullanıcı adı göster -->
 <p>Kullanıcı: <span id="user"></span></p>
+
+<!-- Session göster -->
 <p>Session: <span id="session" class="text-warning"></span></p>
+
 </div>
 
-<!-- YORUM -->
+<!-- YORUM PANEL -->
 <div class="card bg-secondary p-3 mb-3">
+
+<!-- Başlık -->
 <h5>💬 Yorum Yaz (XSS Açık)</h5>
 
+<!-- Yorum input -->
 <input id="input" class="form-control mb-2">
 
-<button onclick="gonder()" class="btn btn-warning w-100">
-Gönder
-</button>
+<!-- Gönder butonu -->
+<button onclick="gonder()" class="btn btn-warning w-100">Gönder</button>
 
+<!-- Yorumların gösterileceği alan -->
 <div id="yorumlar" class="mt-3"></div>
+
 </div>
 
-<!-- HACKER -->
+<!-- HACKER PANEL -->
 <div class="card bg-danger p-3">
+
+<!-- Başlık -->
 <h5>🧑‍💻 Hacker Paneli</h5>
 
+<!-- Logların gösterileceği alan -->
 <div id="log"></div>
 
+<!-- Çalınan session input -->
 <input id="stolenSession" class="form-control mt-2" placeholder="Çalınan session">
 
-<button onclick="hijack()" class="btn btn-dark w-100 mt-2">
-Hesabı Ele Geçir
-</button>
+<!-- Hijack butonu -->
+<button onclick="hijack()" class="btn btn-dark w-100 mt-2">Hesabı Ele Geçir</button>
 
+<!-- Sonuç mesajı -->
 <p id="sonuc" class="mt-2"></p>
 
-</div>
+<!-- 🔥 LOG TEMİZLE BUTONU -->
+<button onclick="temizle()" class="btn btn-light w-100 mt-2">Logları Temizle</button>
 
 </div>
 
-    <!-- Firebase -->
+</div>
+
+<!-- Firebase kütüphanesi -->
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+
+<!-- Firebase database kütüphanesi -->
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 
 <script>
 
+// Firebase config
 const firebaseConfig = {
   apiKey: "AIzaSyDASCI8L7ac0BQ3rF88VtpQJ7oHH02M_jk",
   authDomain: "cyber1-b51e9.firebaseapp.com",
@@ -84,84 +116,117 @@ const firebaseConfig = {
   projectId: "cyber1-b51e9"
 };
 
+// <!-- Firebase başlat
 firebase.initializeApp(firebaseConfig);
+
+// <!-- Database referansı -->
 const db = firebase.database();
 
-</script>
 
-
-<script>
-
-// LOGIN
+// <!-- LOGIN FONKSİYONU -->
 function login() {
 
+    // <!-- Inputtan kullanıcı adı al -->
     let username = document.getElementById("username").value;
 
+    // <!-- Boş kontrol -->
     if(username.trim() === "") {
         alert("Kullanıcı adı gir!");
         return;
     }
 
+    // <!-- Rastgele session üret -->
     let session = "SESSION_" + Math.random().toString(36).substring(2,10);
 
+    // <!-- localStorage'a kaydet -->
     localStorage.setItem("username", username);
     localStorage.setItem("session", session);
 
+    // <!-- Ekrana yaz -->
     document.getElementById("user").innerText = username;
     document.getElementById("session").innerText = session;
 
+    // <!-- Giriş başarılı mesajı -->
     document.getElementById("loginStatus").innerText = "✅ Giriş başarılı";
 
-    // UI değişimi
+    // <!-- UI değiştir -->
     document.getElementById("loginCard").style.display = "none";
     document.getElementById("userCard").style.display = "block";
 }
 
 
-// ❌ XSS AÇIK
+// <!-- XSS AÇIK YORUM EKLEME -->
 function gonder() {
+
+    // <!-- Input verisini al -->
     let veri = document.getElementById("input").value;
+
+    // <!-- innerHTML ile ekle (bilinçli açık) -->
     document.getElementById("yorumlar").innerHTML += "<p>" + veri + "</p>";
 }
 
 
-// 🔥 VERİ GÖNDER (XSS payload çağırır)
+// <!-- XSS PAYLOAD BURAYI ÇAĞIRIR -->
 function veriGonder(data) {
+
+    // <!-- Firebase'e veri gönder -->
     db.ref("logs").push({
-        veri: data
+        veri: data,
+        zaman: new Date().toLocaleTimeString()
     });
 }
 
 
-// 🔥 FIREBASE CANLI DİNLEME
-db.ref("logs").on("child_added", function(snapshot) {
+db.ref("logs").on("value", function(snapshot) {
 
     let data = snapshot.val();
 
-    document.getElementById("log").innerHTML +=
-        "<p>📥 " + data.veri + "</p>";
+    // ekranı temizle
+    document.getElementById("log").innerHTML = "";
 
-    document.getElementById("stolenSession").value = data.veri;
+    // eğer veri yoksa çık
+    if (!data) return;
+
+    // tüm kayıtları gez
+    Object.values(data).forEach(item => {
+
+        document.getElementById("log").innerHTML +=
+            "<p>📥 " + item.veri + " - " + item.zaman + "</p>";
+
+    });
 
 });
 
 
-// 💥 HIJACK
+// <!-- HIJACK FONKSİYONU -->
 function hijack() {
 
+    // <!-- Girilen session -->
     let girilen = document.getElementById("stolenSession").value;
+
+    // <!-- Gerçek session -->
     let gercek = localStorage.getItem("session");
 
+    // <!-- Karşılaştır -->
     if (girilen === gercek) {
         document.getElementById("sonuc").innerText = "💥 Hesap ele geçirildi!";
     } else {
         document.getElementById("sonuc").innerText = "❌ Başarısız";
     }
+}
 
+
+// <!-- LOG TEMİZLE -->
+function temizle() {
+
+    // <!-- Firebase'den sil -->
+    db.ref("logs").remove();
+
+    // <!-- Ekranı temizle -->
+    document.getElementById("log").innerHTML = "";
 }
 
 </script>
-
 
 </body>
 </html>
