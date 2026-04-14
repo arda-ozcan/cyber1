@@ -71,6 +71,25 @@ Hesabı Ele Geçir
 
 </div>
 
+    <!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDASCI8L7ac0BQ3rF88VtpQJ7oHH02M_jk",
+  authDomain: "cyber1-b51e9.firebaseapp.com",
+  databaseURL: "https://cyber1-b51e9-default-rtdb.firebaseio.com",
+  projectId: "cyber1-b51e9"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+</script>
+
+
 <script>
 
 // LOGIN
@@ -143,23 +162,6 @@ function hijack() {
 
 </script>
 
-<!-- Firebase -->
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-
-<script>
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDASCI8L7ac0BQ3rF88VtpQJ7oHH02M_jk",
-  authDomain: "cyber1-b51e9.firebaseapp.com",
-  databaseURL: "https://cyber1-b51e9-default-rtdb.firebaseio.com",
-  projectId: "cyber1-b51e9"
-};
-
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
-</script>
 
 </body>
 </html>
